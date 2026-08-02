@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yaromir — Web Developer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0c0c0c;
+    --text:#f2f2f0;
+    --muted:#6f6f6f;
+    --line:#2a2a2a;
+    --accent:#81D8D0;
+    --mono:'JetBrains Mono', monospace;
+    --disp:'Inter', sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg); color:var(--text); font-family:var(--disp); cursor:none; overflow-x:hidden;}
+  ::selection{background:var(--accent); color:#0c0c0c;}
+  a{color:inherit; text-decoration:none;}
+
+  .cursor-dot{
+    position:fixed; width:6px; height:6px; background:var(--text); border-radius:50%;
+    z-index:9999; pointer-events:none; transform:translate(-50%,-50%);
+  }
+  @media(hover:none){.cursor-dot{display:none;} body{cursor:auto;}}
+
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:28px 5%; font-family:var(--mono); font-size:12px; letter-spacing:1px;
+  }
+  .logo{font-weight:700; text-transform:uppercase;}
+  .nav-pills{display:flex; gap:10px;}
+  .pill{
+    border:1px solid var(--line); border-radius:20px; padding:8px 16px;
+    text-transform:uppercase; color:var(--muted); transition:.25s;
+  }
+  .pill:hover{border-color:var(--text); color:var(--text);}
+  @media(max-width:700px){.nav-pills{display:none;}}
+
+  /* HERO with lens */
+  .hero{
+    min-height:100vh; position:relative; padding:140px 5% 60px;
+    border-bottom:1px solid var(--line);
+  }
+  .hero h1{
+    font-family:var(--mono); font-weight:700; text-transform:uppercase;
+    font-size:clamp(30px,6vw,84px); line-height:1.02; letter-spacing:-1px;
+    max-width:1300px; position:relative; z-index:3;
+  }
+  .hero h1 .dim{color:var(--muted);}
+
+  #heroGraphics{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    opacity:0.5;
+  }
+  #heroLabels{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+  }
+  .lens-wrap{
+    position:absolute; top:52%; left:68%; width:900px; height:900px;
+    transform:translate(-50%,-50%); z-index:1; pointer-events:none;
+  }
+  @media(max-width:900px){ .lens-wrap{ left:50%; top:78%; width:600px; height:600px; opacity:.6;} }
+  .lens-svg{ width:100%; height:100%; }
+  .orbit-ring{
+    fill:none; stroke:rgba(242,242,240,0.3); stroke-width:1;
+  }
+  .orbit-ring.dim2{ stroke:rgba(242,242,240,0.13); }
+  .lens-group{ transform-origin:450px 450px; }
+  .dot{ fill:var(--text); }
+  .dot.accent{ fill:var(--accent); }
+
+  .traffic-label{
+    position:absolute; font-family:var(--mono); font-size:12px; color:var(--muted);
+    z-index:2; white-space:nowrap;
+  }
+  .traffic-label b{ color:var(--text); }
+  .traffic-label.live b{ color:var(--accent); }
+
+  .hero-tags{
+    position:absolute; bottom:60px; left:5%; z-index:3; font-family:var(--mono);
+    font-size:12px; color:var(--muted); display:flex; gap:24px; flex-wrap:wrap;
+  }
+  .hero-tags span{border:1px solid var(--line); border-radius:20px; padding:8px 16px;}
+
+  .scroll-tag{
+    position:absolute; bottom:60px; right:5%; font-family:var(--mono); font-size:12px; color:var(--muted); z-index:3;
+  }
+
+  /* rest sections reuse minimal style */
+  .section{padding:130px 5%; border-bottom:1px solid var(--line); position:relative; z-index:2;}
+  .section-label{
+    font-family:var(--mono); font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--muted);
+    margin-bottom:70px; display:flex; justify-content:space-between;
+  }
+
+  .work-row{
+    display:grid; grid-template-columns:70px 1fr auto auto; align-items:center; gap:24px;
+    padding:34px 0; border-top:1px solid var(--line);
+  }
+  .work-list .work-row:last-child{border-bottom:1px solid var(--line);}
+  .work-row .idx{font-family:var(--mono); color:var(--muted); font-size:13px;}
+  .work-row .name{font-size:clamp(22px,3.2vw,40px); font-weight:500; letter-spacing:-1px; transition:.3s;}
+  .work-row .tags{font-family:var(--mono); color:var(--muted); font-size:12px; text-align:right; display:none;}
+  @media(min-width:800px){.work-row .tags{display:block;}}
+  .work-row .arrow{opacity:0; transform:translateX(-10px); transition:.3s;}
+  .work-row:hover .name{color:var(--accent); transform:translateX(6px);}
+  .work-row:hover .arrow{opacity:1; transform:translateX(0);}
+
+  .trail-canvas{ position:fixed; inset:0; z-index:9998; pointer-events:none; }
+
+  /* letter hover magnify */
+  .letters .l{
+    display:inline-block; transition:transform .22s cubic-bezier(.2,.8,.3,1.2), color .22s;
+    transform-origin:center center; will-change:transform; position:relative;
+  }
+  .letters .l:hover{ transform:scale(1.35); color:var(--accent); z-index:2; }
+  .letters .l.space{ width:.28em; }
+
+  /* generic hover-lift for interactive elements */
+  .hoverable{ transition:transform .3s ease, color .3s ease, border-color .3s ease; }
+  .hoverable:hover{ transform:translateY(-3px); }
+
+  .about-grid{display:grid; grid-template-columns:1fr 1fr; gap:60px;}
+  @media(max-width:800px){.about-grid{grid-template-columns:1fr;}}
+  .about-grid p{font-size:22px; line-height:1.55; letter-spacing:-.3px;}
+  .about-grid p b{color:var(--accent); font-weight:500;}
+  .about-side{border-left:1px solid var(--line); padding-left:40px;}
+  @media(max-width:800px){.about-side{border-left:none; padding-left:0; border-top:1px solid var(--line); padding-top:30px;}}
+  .about-row{display:flex; justify-content:space-between; padding:16px 0; border-bottom:1px solid var(--line); font-family:var(--mono); font-size:13px;}
+  .about-row span:first-child{color:var(--muted);}
+
+  .services{display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--line);}
+  @media(max-width:800px){.services{grid-template-columns:1fr;}}
+  .service{background:var(--bg); padding:44px 34px; min-height:220px; display:flex; flex-direction:column; justify-content:space-between;}
+  .service .n{font-family:var(--mono); color:var(--muted); font-size:12px;}
+  .service h3{font-size:22px; font-weight:500; margin-top:60px;}
+  .service p{color:var(--muted); font-size:14px; margin-top:10px; line-height:1.5;}
+
+  .contact{padding:180px 5%; position:relative; overflow:hidden;}
+  #contactLabels{ position:absolute; inset:0; pointer-events:none; opacity:0; z-index:0; }
+  #contactLabels .traffic-label{ position:absolute; }
+  .contact > *:not(#contactLabels){ position:relative; z-index:1; }
+  .contact h2{font-family:var(--mono); text-transform:uppercase; font-size:clamp(32px,7vw,80px); font-weight:700; line-height:1;}
+  .contact a.email{display:inline-block; margin-top:40px; font-family:var(--mono); font-size:clamp(16px,2.2vw,22px); color:var(--accent); border-bottom:1px solid var(--accent); padding-bottom:4px;}
+  .contact-meta{display:flex; gap:50px; margin-top:80px; flex-wrap:wrap; font-family:var(--mono);}
+  .contact-meta div span{display:block; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:1px; margin-bottom:8px;}
+  .contact-meta div a, .contact-meta div p{font-size:14px;}
+
+  footer{padding:24px 5%; display:flex; justify-content:space-between; color:var(--muted); font-family:var(--mono); font-size:11px;}
+  .reveal{opacity:0; transform:translateY(30px);}
+</style>
+</head>
+<body>
+
+<div class="cursor-dot"></div>
+<canvas class="trail-canvas" id="trailCanvas"></canvas>
+
+<nav>
+  <div class="logo letters">Yaromir /</div>
+  <div class="nav-pills">
+    <a class="pill hoverable letters" href="#work">Projects</a>
+    <a class="pill hoverable letters" href="#about">Info</a>
+    <a class="pill hoverable letters" href="#contact">Contact</a>
+  </div>
+</nav>
+
+<header class="hero" id="hero-section">
+  <h1 class="letters" id="heroTitle">Разрабатываю<br>сайты, которые <span class="dim">выглядят<br>дороже</span> чем стоят.</h1>
+
+  <div id="heroGraphics">
+  <div class="lens-wrap" id="lensWrap">
+    <svg class="lens-svg" viewBox="0 0 900 900">
+      <g class="lens-group" id="lensGroup">
+        <ellipse class="orbit-ring" cx="450" cy="450" rx="380" ry="140" transform="rotate(-32 450 450)"/>
+        <ellipse class="orbit-ring dim2" cx="450" cy="450" rx="300" ry="300" />
+        <circle class="dot accent" r="4" id="dotA"/>
+        <circle class="dot" r="3" id="dotB"/>
+        <circle class="dot" r="3" id="dotC"/>
+      </g>
+    </svg>
+  </div>
+  </div>
+  <div id="heroLabels">
+  <div class="traffic-label live" style="top:36%; left:63%;">RU, <b>ONLINE</b></div>
+  <div class="traffic-label" style="top:44%; left:56%;">DE, 2H AGO</div>
+  <div class="traffic-label" style="top:58%; left:60%;">US, 4H AGO</div>
+  <div class="traffic-label" style="top:68%; left:70%;">CN, 6H AGO</div>
+  <div class="traffic-label" style="top:30%; left:78%;">GB, 9H AGO</div>
+  </div>
+
+
+  <div class="hero-tags reveal">
+    <span class="hoverable">Freelance</span>
+    <span class="hoverable">St. Petersburg</span>
+    <span class="hoverable">Available 2026</span>
+  </div>
+  <div class="scroll-tag">Scroll ↓</div>
+</header>
+
+<section class="section" id="work">
+  <div class="section-label reveal"><span class="letters">Selected work</span><span>04</span></div>
+  <div class="work-list">
+    <a class="work-row reveal hoverable">
+      <span class="idx">01</span><span class="name letters">Nail-студия — онлайн-запись</span><span class="tags">HTML / CSS / JS</span><span class="arrow">→</span>
+    </a>
+    <a class="work-row reveal hoverable">
+      <span class="idx">02</span><span class="name letters">CutThroat — барбершоп</span><span class="tags">SVG / Animation</span><span class="arrow">→</span>
+    </a>
+    <a class="work-row reveal hoverable">
+      <span class="idx">03</span><span class="name letters">Security-компания</span><span class="tags">Верстка / SEO</span><span class="arrow">→</span>
+    </a>
+    <a class="work-row reveal hoverable">
+      <span class="idx">04</span><span class="name letters">Твой сайт — бесплатное демо</span><span class="tags">Начать проект</span><span class="arrow">→</span>
+    </a>
+  </div>
+</section>
+
+<section class="section" id="about">
+  <div class="section-label reveal"><span class="letters">Info</span><span>01</span></div>
+  <div class="about-grid">
+    <p class="reveal letters">Делаю сайты для малого бизнеса — от макета до рабочего сайта на хостинге. Специализируюсь на визуально сильных лендингах для <b>салонов, барбершопов и локальных сервисов</b>.</p>
+    <div class="about-side reveal">
+      <div class="about-row"><span class="letters">Проектов сдано</span><span class="letters">12</span></div>
+      <div class="about-row"><span class="letters">Средний срок</span><span class="letters">3 дня</span></div>
+      <div class="about-row"><span class="letters">Свой код</span><span class="letters">100%</span></div>
+      <div class="about-row"><span class="letters">Первое демо</span><span class="letters">бесплатно</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="services">
+  <div class="section-label reveal"><span class="letters">Services</span><span>02</span></div>
+  <div class="services">
+    <div class="service reveal hoverable"><span class="n">01</span><h3 class="letters">Лендинги</h3><p class="letters">Одностраничные сайты под ключ, форма заявки, адаптив.</p></div>
+    <div class="service reveal hoverable"><span class="n">02</span><h3 class="letters">Анимации</h3><p class="letters">Scroll-эффекты, hover-интерактив, переходы.</p></div>
+    <div class="service reveal hoverable"><span class="n">03</span><h3 class="letters">Доработка</h3><p class="letters">Правки, ускорение загрузки, адаптация.</p></div>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <span class="section-label reveal" style="margin-bottom:30px;"><span class="letters">Contact</span><span>03</span></span>
+  <h2 class="reveal letters">Есть идея<br>сайта?</h2>
+  <a href="mailto:hello@yaromir.dev" class="email reveal hoverable">hello@yaromir.dev</a>
+  <div class="contact-meta reveal">
+    <div><span>Telegram</span><a href="#" class="letters">@yaromir</a></div>
+    <div><span>VK</span><a href="#" class="letters">vk.com/yaromir</a></div>
+    <div><span>City</span><p class="letters">St. Petersburg</p></div>
+  </div>
+
+  <div id="contactLabels">
+    <div class="traffic-label live" style="top:8%; left:70%;">RU, <b>ONLINE</b></div>
+    <div class="traffic-label" style="top:28%; left:60%;">NL, 1H AGO</div>
+    <div class="traffic-label" style="top:52%; left:74%;">US, 3H AGO</div>
+    <div class="traffic-label" style="top:70%; left:55%;">DE, 5H AGO</div>
+  </div>
+</section>
+
+<footer>
+  <div>© 2026 Yaromir</div>
+  <div>Сделано с нуля</div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+const dotEl = document.querySelector('.cursor-dot');
+window.addEventListener('mousemove', e=>{ dotEl.style.left=e.clientX+'px'; dotEl.style.top=e.clientY+'px'; });
+
+/* rotating lens */
+gsap.to('#lensGroup', { rotation:360, transformOrigin:'450px 450px', duration:26, repeat:-1, ease:'none' });
+gsap.to('.lens-wrap', { rotationY:360, duration:40, repeat:-1, ease:'none', transformPerspective:1200 });
+
+/* orbiting dots along the ellipse path */
+function orbit(el, rx, ry, cx, cy, dur, delay, dir=1){
+  gsap.to(el, {
+    duration:dur, repeat:-1, ease:'none', delay:delay,
+    motionPath:{ path:[
+      {x:cx+rx, y:cy}, {x:cx, y:cy+ry}, {x:cx-rx, y:cy}, {x:cx, y:cy-ry}, {x:cx+rx, y:cy}
+    ], curviness:2 }
+  });
+}
+/* fallback manual animation without MotionPathPlugin (not loaded) */
+let t0=0;
+gsap.ticker.add(()=>{
+  t0+=0.006;
+  const a = -32*Math.PI/180;
+  const rx=380, ry=140, cx=450, cy=450;
+  const ex = cx + rx*Math.cos(t0);
+  const ey = cy + ry*Math.sin(t0);
+  const rex = cx + (ex-cx)*Math.cos(a) - (ey-cy)*Math.sin(a);
+  const rey = cy + (ex-cx)*Math.sin(a) + (ey-cy)*Math.cos(a);
+  document.getElementById('dotA').setAttribute('cx', rex);
+  document.getElementById('dotA').setAttribute('cy', rey);
+
+  const t1 = t0*0.7+2;
+  document.getElementById('dotB').setAttribute('cx', cx+300*Math.cos(t1));
+  document.getElementById('dotB').setAttribute('cy', cy+300*Math.sin(t1));
+
+  const t2 = t0*1.3+4;
+  document.getElementById('dotC').setAttribute('cx', cx+300*Math.cos(t2));
+  document.getElementById('dotC').setAttribute('cy', cy+300*Math.sin(t2));
+});
+
+/* traffic labels drift */
+document.querySelectorAll('.traffic-label').forEach((el,i)=>{
+  gsap.to(el, { y:'+=10', duration:3+i*0.4, repeat:-1, yoyo:true, ease:'sine.inOut' });
+});
+
+/* lens fades out near every section border, fades back in mid-section, and never fully disappears from the page */
+gsap.to('#heroGraphics', {
+  y: 200,
+  ease: 'none',
+  scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: 1 }
+});
+
+const borders = Array.from(document.querySelectorAll('.hero, .section, .contact'));
+borders.forEach(el=>{
+  // fade out approaching the top border of each block, fade back in once inside
+  ScrollTrigger.create({
+    trigger: el, start: 'top 55%', end: 'top 30%', scrub: 0.5,
+    onUpdate: self => gsap.set('#heroGraphics', { opacity: 0.5 - self.progress*0.5 })
+  });
+  ScrollTrigger.create({
+    trigger: el, start: 'top 30%', end: 'top -5%', scrub: 0.5,
+    onUpdate: self => gsap.set('#heroGraphics', { opacity: self.progress*0.5 })
+  });
+});
+
+/* RU/DE/US/CN/GB labels belong only to the hero — fade out once you scroll past it, don't come back */
+gsap.to('#heroLabels', {
+  y: 200, opacity: 0, ease:'none',
+  scrollTrigger: { trigger: '#hero-section', start: 'top top', end: 'bottom top', scrub: 0.6 }
+});
+
+/* contact-scoped traffic labels appear only while the contact section is in view */
+gsap.to('#contactLabels', {
+  opacity: 1, ease:'power1.out',
+  scrollTrigger: { trigger: '#contact', start: 'top 60%', end: 'top 20%', scrub: 0.6 }
+});
+gsap.from('.hero h1', {opacity:0, y:40, duration:1, ease:'power3.out', delay:0.15});
+gsap.from('.traffic-label', {opacity:0, duration:1, stagger:0.1, delay:0.6});
+gsap.from('.lens-wrap', {opacity:0, scale:0.8, duration:1.2, delay:0.3, ease:'power2.out'});
+
+/* split all .letters elements into hoverable letters */
+(function(){
+  function wrap(node){
+    if(node.nodeType===3){
+      const frag=document.createDocumentFragment();
+      node.textContent.split('').forEach(ch=>{
+        if(ch===' '){ const s=document.createElement('span'); s.className='l space'; s.textContent='\u00A0'; frag.appendChild(s); }
+        else { const s=document.createElement('span'); s.className='l'; s.textContent=ch; frag.appendChild(s); }
+      });
+      node.parentNode.replaceChild(frag, node);
+    } else if(node.nodeType===1 && node.tagName!=='BR'){
+      Array.from(node.childNodes).forEach(wrap);
+    }
+  }
+  document.querySelectorAll('.letters').forEach(root=>{
+    Array.from(root.childNodes).forEach(wrap);
+  });
+})();
+
+/* pink swoosh cursor trail (canvas) */
+const canvas = document.getElementById('trailCanvas');
+const ctx = canvas.getContext('2d');
+function resizeCanvas(){ canvas.width=innerWidth; canvas.height=innerHeight; }
+resizeCanvas(); window.addEventListener('resize', resizeCanvas);
+let trail=[];
+window.addEventListener('mousemove', e=>{
+  trail.push({x:e.clientX, y:e.clientY, life:1});
+  if(trail.length>40) trail.shift();
+});
+function drawTrail(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(trail.length>1){
+    ctx.lineJoin='round'; ctx.lineCap='round';
+    for(let i=1;i<trail.length;i++){
+      const p0=trail[i-1], p1=trail[i];
+      const alpha = i/trail.length;
+      ctx.strokeStyle = `rgba(129,216,208,${alpha*0.6})`;
+      ctx.lineWidth = alpha*4;
+      ctx.beginPath();
+      ctx.moveTo(p0.x,p0.y);
+      ctx.lineTo(p1.x,p1.y);
+      ctx.stroke();
+    }
+  }
+  trail.forEach(p=>p.life*=0.96);
+  trail = trail.filter(p=>p.life>0.05);
+  requestAnimationFrame(drawTrail);
+}
+drawTrail();
+
+/* scroll reveals */
+document.querySelectorAll('.reveal').forEach(el=>{
+  gsap.to(el, {opacity:1, y:0, duration:0.9, ease:'power2.out', scrollTrigger:{trigger:el, start:'top 90%'}});
+});
+</script>
+</body>
+</html>
